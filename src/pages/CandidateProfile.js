@@ -1,0 +1,368 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, User, Mail, Calendar, MapPin, Phone, Edit, MessageSquare } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useDatabase } from '../contexts/DatabaseContext';
+import { CANDIDATE_STAGES, CANDIDATE_STAGE_LABELS, CANDIDATE_STAGE_COLORS } from '../types';
+import Timeline from '../components/Timeline';
+import NoteModal from '../components/NoteModal';
+
+const CandidateProfile = () => {
+  const { candidateId } = useParams();
+  const { db, isReady } = useDatabase();
+  const [candidate, setCandidate] = useState(null);
+  const [job, setJob] = useState(null);
+  const [timeline, setTimeline] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showNoteModal, setShowNoteModal] = useState(false);
+
+  useEffect(() => {
+    if (!isReady) return;
+    fetchCandidate();
+    fetchTimeline();
+  }, [isReady, candidateId]);
+
+  const fetchCandidate = async () => {
+    try {
+      setLoading(true);
+      
+      // Try to fetch from API first
+      const response = await fetch(`/api/candidates/${candidateId}`);
+      if (response.ok) {
+        const candidateData = await response.json();
+        setCandidate(candidateData);
+        await db.candidates.put(candidateData);
+        
+        // Fetch job details
+        if (candidateData.jobId) {
+          const jobResponse = await fetch(`/api/jobs/${candidateData.jobId}`);
+          if (jobResponse.ok) {
+            const jobData = await jobResponse.json();
+            setJob(jobData);
+          }
+        }
+        return;
+      }
+    } catch (error) {
+      console.log('API fetch failed, trying local database');
+    }
+
+    // Fallback to local database
+    try {
+      const localCandidate = await db.candidates.get(candidateId);
+      if (localCandidate) {
+        setCandidate(localCandidate);
+        
+        // Fetch job from local database
+        if (localCandidate.jobId) {
+          const localJob = await db.jobs.get(localCandidate.jobId);
+          setJob(localJob);
+        }
+      } else {
+        toast.error('Candidate not found');
+      }
+    } catch (error) {
+      console.error('Error fetching candidate:', error);
+      toast.error('Failed to load candidate');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchTimeline = async () => {
+    try {
+      const response = await fetch(`/api/candidates/${candidateId}/timeline`);
+      if (response.ok) {
+        const timelineData = await response.json();
+        setTimeline(timelineData);
+      }
+    } catch (error) {
+      console.error('Error fetching timeline:', error);
+      // Fallback to local database
+      const localTimeline = await db.timeline
+        .where('candidateId')
+        .equals(candidateId)
+        .sortBy('createdAt');
+      setTimeline(localTimeline.reverse());
+    }
+  };
+
+  const handleStageChange = async (newStage) => {
+    try {
+      const response = await fetch(`/api/candidates/${candidateId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ stage: newStage }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update candidate stage');
+      }
+
+      const updatedCandidate = await response.json();
+      
+      // Update local database
+      await db.candidates.put(updatedCandidate);
+      
+      setCandidate(updatedCandidate);
+      toast.success('Candidate stage updated');
+      
+      // Add timeline entry
+      const timelineEntry = {
+        id: Date.now().toString(),
+        candidateId,
+        stage: newStage,
+        note: `Stage changed to ${CANDIDATE_STAGE_LABELS[newStage]}`,
+        createdAt: new Date(),
+        userId: 'hr-user-1'
+      };
+      
+      await db.timeline.add(timelineEntry);
+      setTimeline(prev => [timelineEntry, ...prev]);
+    } catch (error) {
+      console.error('Error updating candidate stage:', error);
+      toast.error('Failed to update candidate stage');
+    }
+  };
+
+  const handleAddNote = async (note) => {
+    try {
+      const timelineEntry = {
+        id: Date.now().toString(),
+        candidateId,
+        stage: candidate.stage,
+        note,
+        createdAt: new Date(),
+        userId: 'hr-user-1'
+      };
+      
+      await db.timeline.add(timelineEntry);
+      setTimeline(prev => [timelineEntry, ...prev]);
+      toast.success('Note added successfully');
+    } catch (error) {
+      console.error('Error adding note:', error);
+      toast.error('Failed to add note');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="loading"></div>
+        <span className="ml-2 text-gray-600">Loading candidate...</span>
+      </div>
+    );
+  }
+
+  if (!candidate) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl font-bold text-gray-900 mb-4">Candidate Not Found</h2>
+        <p className="text-gray-600 mb-6">The candidate you're looking for doesn't exist or has been removed.</p>
+        <Link to="/candidates" className="btn btn-primary">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Candidates
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <Link
+            to="/candidates"
+            className="text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{candidate.name}</h1>
+            <p className="text-sm text-gray-600">
+              Applied {new Date(candidate.createdAt).toLocaleDateString()}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-2">
+          <button
+            onClick={() => setShowNoteModal(true)}
+            className="btn btn-outline"
+          >
+            <MessageSquare className="w-4 h-4 mr-2" />
+            Add Note
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Candidate Info */}
+          <div className="card p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Contact Information</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex items-center space-x-3">
+                <Mail className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm text-gray-600">Email</p>
+                  <p className="font-medium text-gray-900">{candidate.email}</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center space-x-3">
+                <Calendar className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="text-sm text-gray-600">Applied Date</p>
+                  <p className="font-medium text-gray-900">
+                    {new Date(candidate.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+              
+              {job && (
+                <div className="flex items-center space-x-3">
+                  <User className="w-5 h-5 text-gray-400" />
+                  <div>
+                    <p className="text-sm text-gray-600">Applied for</p>
+                    <Link
+                      to={`/jobs/${job.id}`}
+                      className="font-medium text-blue-600 hover:text-blue-800"
+                    >
+                      {job.title}
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Timeline */}
+          <div className="card p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Activity Timeline</h2>
+            <Timeline timeline={timeline} />
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Current Stage */}
+          <div className="card p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Stage</h3>
+            <div className="space-y-4">
+              <div className="text-center">
+                <span
+                  className="badge text-lg px-4 py-2"
+                  style={{
+                    backgroundColor: CANDIDATE_STAGE_COLORS[candidate.stage] + '20',
+                    color: CANDIDATE_STAGE_COLORS[candidate.stage]
+                  }}
+                >
+                  {CANDIDATE_STAGE_LABELS[candidate.stage]}
+                </span>
+              </div>
+              
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-gray-700">
+                  Move to Stage
+                </label>
+                <select
+                  value={candidate.stage}
+                  onChange={(e) => handleStageChange(e.target.value)}
+                  className="select"
+                >
+                  {Object.entries(CANDIDATE_STAGE_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Actions */}
+          <div className="card p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+            <div className="space-y-3">
+              <button
+                onClick={() => setShowNoteModal(true)}
+                className="btn btn-outline w-full justify-start"
+              >
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Add Note
+              </button>
+              
+              {job && (
+                <Link
+                  to={`/assessments/${job.id}/form`}
+                  className="btn btn-outline w-full justify-start"
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  Take Assessment
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Job Details */}
+          {job && (
+            <div className="card p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Job Details</h3>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-gray-600">Position</p>
+                  <Link
+                    to={`/jobs/${job.id}`}
+                    className="font-medium text-blue-600 hover:text-blue-800"
+                  >
+                    {job.title}
+                  </Link>
+                </div>
+                
+                <div>
+                  <p className="text-sm text-gray-600">Status</p>
+                  <span
+                    className={`badge ${
+                      job.status === 'active' ? 'badge-success' : 'badge-gray'
+                    }`}
+                  >
+                    {job.status}
+                  </span>
+                </div>
+                
+                <div>
+                  <p className="text-sm text-gray-600">Tags</p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {job.tags.map((tag, index) => (
+                      <span
+                        key={index}
+                        className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Note Modal */}
+      {showNoteModal && (
+        <NoteModal
+          onSave={handleAddNote}
+          onClose={() => setShowNoteModal(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default CandidateProfile;
+
+
