@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, Filter, User, Mail, Calendar, Eye } from 'lucide-react';
+import { Search, User, Mail, Calendar, Eye, Grid, List as ListIcon } from 'lucide-react';
 import { FixedSizeList as List } from 'react-window';
 import toast from 'react-hot-toast';
 import { useDatabase } from '../contexts/DatabaseContext';
-import { CANDIDATE_STAGES, CANDIDATE_STAGE_LABELS, CANDIDATE_STAGE_COLORS } from '../types';
+import { CANDIDATE_STAGE_LABELS, CANDIDATE_STAGE_COLORS } from '../types';
 import KanbanBoard from '../components/KanbanBoard';
 
 const CandidatesList = () => {
@@ -155,26 +155,26 @@ const CandidatesList = () => {
     const job = jobs.find(j => j.id === candidate.jobId);
 
     return (
-      <div style={style} className="px-4 py-2">
-        <div className="card p-4 hover:shadow-md transition-shadow">
+      <div style={style} className="px-4 py-3">
+        <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6 hover:shadow-lg transition-all duration-200">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                <User className="w-5 h-5 text-blue-600" />
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <User className="w-6 h-6 text-blue-600" />
               </div>
               <div>
-                <h3 className="font-medium text-gray-900">{candidate.name}</h3>
-                <div className="flex items-center space-x-4 text-sm text-gray-600">
-                  <div className="flex items-center">
-                    <Mail className="w-4 h-4 mr-1" />
-                    {candidate.email}
+                <h3 className="text-lg font-semibold text-gray-900">{candidate.name}</h3>
+                <div className="flex items-center space-x-6 text-sm text-gray-600 mt-1">
+                  <div className="flex items-center space-x-1">
+                    <Mail className="w-4 h-4" />
+                    <span>{candidate.email}</span>
                   </div>
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    {new Date(candidate.createdAt).toLocaleDateString()}
+                  <div className="flex items-center space-x-1">
+                    <Calendar className="w-4 h-4" />
+                    <span>{new Date(candidate.createdAt).toLocaleDateString()}</span>
                   </div>
                   {job && (
-                    <div className="text-blue-600">
+                    <div className="text-blue-600 font-medium">
                       {job.title}
                     </div>
                   )}
@@ -184,7 +184,7 @@ const CandidatesList = () => {
             
             <div className="flex items-center space-x-3">
               <span
-                className="badge"
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                 style={{
                   backgroundColor: CANDIDATE_STAGE_COLORS[candidate.stage] + '20',
                   color: CANDIDATE_STAGE_COLORS[candidate.stage]
@@ -195,7 +195,7 @@ const CandidatesList = () => {
               
               <Link
                 to={`/candidates/${candidate.id}`}
-                className="btn btn-outline btn-sm"
+                className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
               >
                 <Eye className="w-4 h-4 mr-1" />
                 View
@@ -210,7 +210,7 @@ const CandidatesList = () => {
   if (loading && candidates.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="loading"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         <span className="ml-2 text-gray-600">Loading candidates...</span>
       </div>
     );
@@ -221,47 +221,57 @@ const CandidatesList = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Candidates</h1>
-          <p className="mt-1 text-sm text-gray-600">
+          <h1 className="text-3xl font-bold text-gray-900">Candidates</h1>
+          <p className="mt-2 text-lg text-gray-600">
             Manage candidate applications and track their progress
           </p>
         </div>
         <div className="mt-4 sm:mt-0 flex space-x-2">
           <button
             onClick={() => setViewMode('list')}
-            className={`btn ${viewMode === 'list' ? 'btn-primary' : 'btn-outline'}`}
+            className={`inline-flex items-center px-4 py-2 text-sm font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 ${
+              viewMode === 'list' 
+                ? 'border border-transparent text-white bg-blue-600 hover:bg-blue-700' 
+                : 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
+            }`}
           >
+            <ListIcon className="w-4 h-4 mr-2" />
             List View
           </button>
           <button
             onClick={() => setViewMode('kanban')}
-            className={`btn ${viewMode === 'kanban' ? 'btn-primary' : 'btn-outline'}`}
+            className={`inline-flex items-center px-4 py-2 text-sm font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 ${
+              viewMode === 'kanban' 
+                ? 'border border-transparent text-white bg-blue-600 hover:bg-blue-700' 
+                : 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
+            }`}
           >
+            <Grid className="w-4 h-4 mr-2" />
             Kanban View
           </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="card p-4">
-        <div className="flex flex-col sm:flex-row gap-4">
+      <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
+        <div className="flex flex-col lg:flex-row gap-4">
           <div className="flex-1">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="text"
                 placeholder="Search candidates by name or email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="input pl-10"
+                className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
               />
             </div>
           </div>
-          <div className="sm:w-48">
+          <div className="lg:w-48">
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
-              className="select"
+              className="block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
             >
               <option value="">All Stages</option>
               {Object.entries(CANDIDATE_STAGE_LABELS).map(([value, label]) => (
@@ -269,11 +279,11 @@ const CandidatesList = () => {
               ))}
             </select>
           </div>
-          <div className="sm:w-48">
+          <div className="lg:w-48">
             <select
               value={jobFilter}
               onChange={(e) => setJobFilter(e.target.value)}
-              className="select"
+              className="block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
             >
               <option value="">All Jobs</option>
               {jobs.map((job) => (
@@ -286,7 +296,7 @@ const CandidatesList = () => {
 
       {/* Content */}
       {viewMode === 'list' ? (
-        <div className="card">
+        <div className="bg-white shadow-md rounded-lg border border-gray-200">
           {filteredCandidates.length > 0 ? (
             <List
               height={600}
@@ -323,7 +333,7 @@ const CandidatesList = () => {
             <button
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="btn btn-outline btn-sm disabled:opacity-50"
+              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               Previous
             </button>
@@ -333,7 +343,7 @@ const CandidatesList = () => {
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="btn btn-outline btn-sm disabled:opacity-50"
+              className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
             >
               Next
             </button>
@@ -345,4 +355,3 @@ const CandidatesList = () => {
 };
 
 export default CandidatesList;
-

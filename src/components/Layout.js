@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Users, Briefcase, FileText, Home } from 'lucide-react';
+import { Users, Briefcase } from 'lucide-react';
 
 const Layout = ({ children }) => {
   const location = useLocation();

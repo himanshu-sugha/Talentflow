@@ -266,7 +266,7 @@ const AssessmentBuilder = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="loading"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         <span className="ml-2 text-gray-600">Loading assessment...</span>
       </div>
     );
@@ -277,7 +277,10 @@ const AssessmentBuilder = () => {
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Assessment Not Found</h2>
         <p className="text-gray-600 mb-6">The assessment you're looking for doesn't exist.</p>
-        <Link to="/jobs" className="btn btn-primary">
+        <Link 
+          to="/jobs" 
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Jobs
         </Link>
@@ -292,7 +295,7 @@ const AssessmentBuilder = () => {
         <div className="flex items-center space-x-4">
           <Link
             to={`/jobs/${jobId}`}
-            className="text-gray-600 hover:text-gray-900 transition-colors"
+            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
           >
             <ArrowLeft className="w-6 h-6" />
           </Link>
@@ -309,7 +312,7 @@ const AssessmentBuilder = () => {
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowPreview(!showPreview)}
-            className="btn btn-outline"
+            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
           >
             <Eye className="w-4 h-4 mr-2" />
             {showPreview ? 'Hide Preview' : 'Show Preview'}
@@ -317,11 +320,11 @@ const AssessmentBuilder = () => {
           <button
             onClick={handleSaveAssessment}
             disabled={saving}
-            className="btn btn-primary"
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
           >
             {saving ? (
               <>
-                <div className="loading w-4 h-4 mr-2"></div>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 Saving...
               </>
             ) : (
@@ -340,22 +343,22 @@ const AssessmentBuilder = () => {
           <DragDropContext onDragEnd={handleDragEnd}>
             <div className="space-y-4">
               {assessment.sections.map((section, sectionIndex) => (
-                <div key={section.id} className="card">
-                  <div className="p-4 border-b border-gray-200">
+                <div key={section.id} className="bg-white shadow-md rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="p-4 border-b border-gray-200 bg-gray-50">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <GripVertical className="w-4 h-4 text-gray-400" />
+                        <GripVertical className="w-4 h-4 text-gray-400 cursor-grab" />
                         <input
                           type="text"
                           value={section.title}
                           onChange={(e) => updateSection(section.id, { title: e.target.value })}
-                          className="text-lg font-semibold text-gray-900 bg-transparent border-none outline-none"
+                          className="text-lg font-semibold text-gray-900 bg-transparent border-none outline-none focus:ring-2 focus:ring-blue-500 rounded px-2 py-1"
                         />
                       </div>
                       <div className="flex items-center space-x-2">
                         <button
                           onClick={() => addQuestion(section.id)}
-                          className="btn btn-outline btn-sm"
+                          className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
                         >
                           <Plus className="w-4 h-4 mr-1" />
                           Add Question
@@ -363,7 +366,7 @@ const AssessmentBuilder = () => {
                         {assessment.sections.length > 1 && (
                           <button
                             onClick={() => deleteSection(section.id)}
-                            className="btn btn-danger btn-sm"
+                            className="inline-flex items-center px-3 py-1.5 border border-red-300 text-xs font-medium rounded text-red-700 bg-red-50 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-200"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -377,8 +380,8 @@ const AssessmentBuilder = () => {
                       <div
                         ref={provided.innerRef}
                         {...provided.droppableProps}
-                        className={`p-4 space-y-4 ${
-                          snapshot.isDraggedOver ? 'bg-blue-50' : ''
+                        className={`p-4 space-y-4 transition-colors duration-200 ${
+                          snapshot.isDraggedOver ? 'bg-blue-50' : 'bg-white'
                         }`}
                       >
                         {section.questions.map((question, questionIndex) => (
@@ -391,8 +394,8 @@ const AssessmentBuilder = () => {
                               <div
                                 ref={provided.innerRef}
                                 {...provided.draggableProps}
-                                className={`${
-                                  snapshot.isDragging ? 'opacity-50' : ''
+                                className={`transition-opacity duration-200 ${
+                                  snapshot.isDragging ? 'opacity-50' : 'opacity-100'
                                 }`}
                               >
                                 <QuestionBuilder
@@ -408,7 +411,7 @@ const AssessmentBuilder = () => {
                         {provided.placeholder}
                         
                         {section.questions.length === 0 && (
-                          <div className="text-center py-8 text-gray-500">
+                          <div className="text-center py-8 text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
                             <p className="text-sm">No questions yet. Click "Add Question" to get started.</p>
                           </div>
                         )}
@@ -422,7 +425,7 @@ const AssessmentBuilder = () => {
 
           <button
             onClick={addSection}
-            className="btn btn-outline w-full"
+            className="w-full inline-flex items-center justify-center px-4 py-3 border-2 border-dashed border-gray-300 text-sm font-medium rounded-lg text-gray-600 bg-white hover:bg-gray-50 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Section
@@ -441,5 +444,3 @@ const AssessmentBuilder = () => {
 };
 
 export default AssessmentBuilder;
-
-

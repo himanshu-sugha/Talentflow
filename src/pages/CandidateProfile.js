@@ -150,7 +150,7 @@ const CandidateProfile = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="loading"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         <span className="ml-2 text-gray-600">Loading candidate...</span>
       </div>
     );
@@ -161,7 +161,10 @@ const CandidateProfile = () => {
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Candidate Not Found</h2>
         <p className="text-gray-600 mb-6">The candidate you're looking for doesn't exist or has been removed.</p>
-        <Link to="/candidates" className="btn btn-primary">
+        <Link 
+          to="/candidates" 
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Candidates
         </Link>
@@ -176,7 +179,7 @@ const CandidateProfile = () => {
         <div className="flex items-center space-x-4">
           <Link
             to="/candidates"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
+            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
           >
             <ArrowLeft className="w-6 h-6" />
           </Link>
@@ -191,7 +194,7 @@ const CandidateProfile = () => {
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowNoteModal(true)}
-            className="btn btn-outline"
+            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
           >
             <MessageSquare className="w-4 h-4 mr-2" />
             Add Note
@@ -203,7 +206,7 @@ const CandidateProfile = () => {
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Candidate Info */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Contact Information</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex items-center space-x-3">
@@ -231,7 +234,7 @@ const CandidateProfile = () => {
                     <p className="text-sm text-gray-600">Applied for</p>
                     <Link
                       to={`/jobs/${job.id}`}
-                      className="font-medium text-blue-600 hover:text-blue-800"
+                      className="font-medium text-blue-600 hover:text-blue-800 transition-colors duration-200"
                     >
                       {job.title}
                     </Link>
@@ -242,7 +245,7 @@ const CandidateProfile = () => {
           </div>
 
           {/* Timeline */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Activity Timeline</h2>
             <Timeline timeline={timeline} />
           </div>
@@ -251,12 +254,12 @@ const CandidateProfile = () => {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Current Stage */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Current Stage</h3>
             <div className="space-y-4">
               <div className="text-center">
                 <span
-                  className="badge text-lg px-4 py-2"
+                  className="inline-flex items-center px-4 py-2 rounded-full text-lg font-medium"
                   style={{
                     backgroundColor: CANDIDATE_STAGE_COLORS[candidate.stage] + '20',
                     color: CANDIDATE_STAGE_COLORS[candidate.stage]
@@ -273,7 +276,7 @@ const CandidateProfile = () => {
                 <select
                   value={candidate.stage}
                   onChange={(e) => handleStageChange(e.target.value)}
-                  className="select"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                 >
                   {Object.entries(CANDIDATE_STAGE_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
@@ -284,12 +287,12 @@ const CandidateProfile = () => {
           </div>
 
           {/* Quick Actions */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
             <div className="space-y-3">
               <button
                 onClick={() => setShowNoteModal(true)}
-                className="btn btn-outline w-full justify-start"
+                className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
               >
                 <MessageSquare className="w-4 h-4 mr-2" />
                 Add Note
@@ -298,7 +301,7 @@ const CandidateProfile = () => {
               {job && (
                 <Link
                   to={`/assessments/${job.id}/form`}
-                  className="btn btn-outline w-full justify-start"
+                  className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
                 >
                   <User className="w-4 h-4 mr-2" />
                   Take Assessment
@@ -309,14 +312,14 @@ const CandidateProfile = () => {
 
           {/* Job Details */}
           {job && (
-            <div className="card p-6">
+            <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Job Details</h3>
               <div className="space-y-3">
                 <div>
                   <p className="text-sm text-gray-600">Position</p>
                   <Link
                     to={`/jobs/${job.id}`}
-                    className="font-medium text-blue-600 hover:text-blue-800"
+                    className="font-medium text-blue-600 hover:text-blue-800 transition-colors duration-200"
                   >
                     {job.title}
                   </Link>
@@ -325,8 +328,10 @@ const CandidateProfile = () => {
                 <div>
                   <p className="text-sm text-gray-600">Status</p>
                   <span
-                    className={`badge ${
-                      job.status === 'active' ? 'badge-success' : 'badge-gray'
+                    className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      job.status === 'active' 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-gray-100 text-gray-800'
                     }`}
                   >
                     {job.status}
@@ -364,5 +369,3 @@ const CandidateProfile = () => {
 };
 
 export default CandidateProfile;
-
-

@@ -96,3 +96,4 @@ const NoteModal = ({ onSave, onClose }) => {
 export default NoteModal;
 
 
+

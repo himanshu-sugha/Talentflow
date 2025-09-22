@@ -127,7 +127,7 @@ const JobDetail = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="loading"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         <span className="ml-2 text-gray-600">Loading job...</span>
       </div>
     );
@@ -138,7 +138,10 @@ const JobDetail = () => {
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900 mb-4">Job Not Found</h2>
         <p className="text-gray-600 mb-6">The job you're looking for doesn't exist or has been removed.</p>
-        <Link to="/jobs" className="btn btn-primary">
+        <Link 
+          to="/jobs" 
+          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Jobs
         </Link>
@@ -153,7 +156,7 @@ const JobDetail = () => {
         <div className="flex items-center space-x-4">
           <Link
             to="/jobs"
-            className="text-gray-600 hover:text-gray-900 transition-colors"
+            className="text-gray-600 hover:text-gray-900 transition-colors duration-200"
           >
             <ArrowLeft className="w-6 h-6" />
           </Link>
@@ -168,15 +171,17 @@ const JobDetail = () => {
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setShowModal(true)}
-            className="btn btn-outline"
+            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
           >
             <Edit className="w-4 h-4 mr-2" />
             Edit
           </button>
           <button
             onClick={handleArchiveJob}
-            className={`btn ${
-              job.status === JOB_STATUS.ARCHIVED ? 'btn-outline' : 'btn-secondary'
+            className={`inline-flex items-center px-3 py-2 text-sm leading-4 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors duration-200 ${
+              job.status === JOB_STATUS.ARCHIVED 
+                ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-blue-500' 
+                : 'border border-orange-300 text-orange-700 bg-orange-50 hover:bg-orange-100 focus:ring-orange-500'
             }`}
           >
             {job.status === JOB_STATUS.ARCHIVED ? (
@@ -193,16 +198,16 @@ const JobDetail = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           {/* Basic Info */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Job Details</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Status</label>
                 <span
-                  className={`badge ${
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                     job.status === JOB_STATUS.ACTIVE
-                      ? 'badge-success'
-                      : 'badge-gray'
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-gray-100 text-gray-800'
                   }`}
                 >
                   {JOB_STATUS_LABELS[job.status]}
@@ -240,12 +245,12 @@ const JobDetail = () => {
           </div>
 
           {/* Candidates */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900">Candidates</h2>
               <Link
                 to={`/candidates?jobId=${jobId}`}
-                className="btn btn-outline btn-sm"
+                className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
               >
                 <Users className="w-4 h-4 mr-2" />
                 View All
@@ -263,13 +268,7 @@ const JobDetail = () => {
                       <p className="font-medium text-gray-900">{candidate.name}</p>
                       <p className="text-sm text-gray-600">{candidate.email}</p>
                     </div>
-                    <span
-                      className="badge badge-info"
-                      style={{
-                        backgroundColor: '#dbeafe',
-                        color: '#1e40af'
-                      }}
-                    >
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                       {candidate.stage}
                     </span>
                   </div>
@@ -289,19 +288,19 @@ const JobDetail = () => {
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Quick Actions */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
             <div className="space-y-3">
               <Link
                 to={`/candidates?jobId=${jobId}`}
-                className="btn btn-outline w-full justify-start"
+                className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
               >
                 <Users className="w-4 h-4 mr-2" />
                 View Candidates
               </Link>
               <Link
                 to={`/assessments/${jobId}`}
-                className="btn btn-outline w-full justify-start"
+                className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
               >
                 <FileText className="w-4 h-4 mr-2" />
                 Manage Assessment
@@ -310,7 +309,7 @@ const JobDetail = () => {
           </div>
 
           {/* Stats */}
-          <div className="card p-6">
+          <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Statistics</h3>
             <div className="space-y-3">
               <div className="flex justify-between">
@@ -353,4 +352,3 @@ const JobDetail = () => {
 };
 
 export default JobDetail;
-

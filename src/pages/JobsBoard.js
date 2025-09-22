@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, Archive, ArchiveRestore, MoreVertical } from 'lucide-react';
+import { Plus, Search, Archive, ArchiveRestore, MoreVertical } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import toast from 'react-hot-toast';
 import { useDatabase } from '../contexts/DatabaseContext';
@@ -191,7 +191,7 @@ const JobsBoard = () => {
   if (loading && jobs.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="loading"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         <span className="ml-2 text-gray-600">Loading jobs...</span>
       </div>
     );
@@ -202,51 +202,51 @@ const JobsBoard = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Jobs Board</h1>
-          <p className="mt-1 text-sm text-gray-600">
+          <h1 className="text-3xl font-bold text-gray-900">Jobs Board</h1>
+          <p className="mt-2 text-lg text-gray-600">
             Manage your job postings and track applications
           </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
-          className="mt-4 sm:mt-0 btn btn-primary"
+          className="mt-4 sm:mt-0 inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-colors duration-200"
         >
-          <Plus className="w-4 h-4 mr-2" />
-          Create Job
+          <Plus className="w-5 h-5 mr-2" />
+          Create New Job
         </button>
       </div>
 
       {/* Filters */}
-      <div className="card p-4">
-        <div className="flex flex-col sm:flex-row gap-4">
+      <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
+        <div className="flex flex-col lg:flex-row gap-4">
           <div className="flex-1">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input
                 type="text"
                 placeholder="Search jobs by title or tags..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="input pl-10"
+                className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base"
               />
             </div>
           </div>
-          <div className="sm:w-48">
+          <div className="lg:w-48">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="select"
+              className="block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
             >
               <option value="">All Status</option>
               <option value={JOB_STATUS.ACTIVE}>Active</option>
               <option value={JOB_STATUS.ARCHIVED}>Archived</option>
             </select>
           </div>
-          <div className="sm:w-48">
+          <div className="lg:w-48">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="select"
+              className="block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
             >
               <option value="order">Custom Order</option>
               <option value="title">Title A-Z</option>
@@ -272,56 +272,62 @@ const JobsBoard = () => {
                       ref={provided.innerRef}
                       {...provided.draggableProps}
                       {...provided.dragHandleProps}
-                      className={`card p-6 transition-all ${
-                        snapshot.isDragging ? 'dragging' : ''
+                      className={`bg-white shadow-md rounded-lg border border-gray-200 p-6 transition-all duration-200 hover:shadow-lg cursor-grab active:cursor-grabbing ${
+                        snapshot.isDragging ? 'shadow-2xl transform rotate-3' : ''
                       }`}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center space-x-3">
-                            <h3 className="text-lg font-semibold text-gray-900">
+                          <div className="flex items-center space-x-4 mb-3">
+                            <h3 className="text-xl font-semibold text-gray-900">
                               <Link
                                 to={`/jobs/${job.id}`}
-                                className="hover:text-blue-600 transition-colors"
+                                className="hover:text-blue-600 transition-colors duration-200"
                               >
                                 {job.title}
                               </Link>
                             </h3>
                             <span
-                              className={`badge ${
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                                 job.status === JOB_STATUS.ACTIVE
-                                  ? 'badge-success'
-                                  : 'badge-gray'
+                                  ? 'bg-green-100 text-green-800'
+                                  : 'bg-gray-100 text-gray-800'
                               }`}
                             >
                               {JOB_STATUS_LABELS[job.status]}
                             </span>
                           </div>
                           
-                          <div className="mt-2 flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-2 mb-4">
                             {job.tags.map((tag, tagIndex) => (
                               <span
                                 key={tagIndex}
-                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800"
                               >
                                 {tag}
                               </span>
                             ))}
                           </div>
                           
-                          <div className="mt-3 text-sm text-gray-600">
-                            <p>Created: {new Date(job.createdAt).toLocaleDateString()}</p>
-                            <p>Updated: {new Date(job.updatedAt).toLocaleDateString()}</p>
+                          <div className="flex items-center space-x-6 text-sm text-gray-500">
+                            <div className="flex items-center space-x-1">
+                              <span className="font-medium">Created:</span>
+                              <span>{new Date(job.createdAt).toLocaleDateString()}</span>
+                            </div>
+                            <div className="flex items-center space-x-1">
+                              <span className="font-medium">Updated:</span>
+                              <span>{new Date(job.updatedAt).toLocaleDateString()}</span>
+                            </div>
                           </div>
                         </div>
                         
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => handleArchiveJob(job.id, job.status !== JOB_STATUS.ARCHIVED)}
-                            className={`btn btn-sm ${
+                            className={`inline-flex items-center px-3 py-1.5 text-xs font-medium rounded focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors duration-200 ${
                               job.status === JOB_STATUS.ARCHIVED
-                                ? 'btn-outline'
-                                : 'btn-secondary'
+                                ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-blue-500'
+                                : 'border border-orange-300 text-orange-700 bg-orange-50 hover:bg-orange-100 focus:ring-orange-500'
                             }`}
                             title={job.status === JOB_STATUS.ARCHIVED ? 'Unarchive' : 'Archive'}
                           >
@@ -334,7 +340,7 @@ const JobsBoard = () => {
                           
                           <button
                             onClick={() => handleEditJob(job)}
-                            className="btn btn-sm btn-outline"
+                            className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
                             title="Edit"
                           >
                             <MoreVertical className="w-4 h-4" />
@@ -350,6 +356,26 @@ const JobsBoard = () => {
           )}
         </Droppable>
       </DragDropContext>
+
+      {/* Empty State */}
+      {jobs.length === 0 && !loading && (
+        <div className="text-center py-12">
+          <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Plus className="w-6 h-6 text-gray-400" />
+          </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">No jobs found</h3>
+          <p className="text-gray-600 mb-6">
+            {search || statusFilter ? 'Try adjusting your filters' : 'Get started by creating your first job posting'}
+          </p>
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Create Job
+          </button>
+        </div>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -373,4 +399,3 @@ const JobsBoard = () => {
 };
 
 export default JobsBoard;
-

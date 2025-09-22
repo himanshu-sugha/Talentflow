@@ -24,8 +24,8 @@ const initializeSeedData = () => {
   // Generate 25 jobs
   jobs = Array.from({ length: 25 }, (_, i) => ({
     id: uuidv4(),
-    title: faker.name.jobTitle(),
-    slug: faker.helpers.slugify(faker.name.jobTitle()).toLowerCase(),
+    title: faker.person.jobTitle(),
+    slug: faker.helpers.slugify(faker.person.jobTitle()).toLowerCase(),
     status: faker.datatype.boolean() ? JOB_STATUS.ACTIVE : JOB_STATUS.ARCHIVED,
     tags: faker.helpers.arrayElements([
       'Frontend', 'Backend', 'Full Stack', 'DevOps', 'Design', 'Marketing',
@@ -39,7 +39,7 @@ const initializeSeedData = () => {
   // Generate 1000 candidates
   candidates = Array.from({ length: 1000 }, () => ({
     id: uuidv4(),
-    name: faker.name.fullName(),
+    name: faker.person.fullName(),
     email: faker.internet.email(),
     stage: faker.helpers.arrayElement(Object.values(CANDIDATE_STAGES)),
     jobId: faker.helpers.arrayElement(jobs).id,
@@ -151,7 +151,7 @@ const initializeSeedData = () => {
 
   // Generate timeline entries for candidates
   candidates.forEach(candidate => {
-    const entries = Array.from({ length: faker.datatype.number({ min: 1, max: 5 }) }, (_, i) => ({
+    const entries = Array.from({ length: faker.number.int({ min: 1, max: 5 }) }, (_, i) => ({
       id: uuidv4(),
       candidateId: candidate.id,
       stage: Object.values(CANDIDATE_STAGES)[i] || candidate.stage,
@@ -273,7 +273,7 @@ export const handlers = [
     }
 
     const { id } = req.params;
-    const { fromOrder, toOrder } = await req.json();
+    const { toOrder } = await req.json();
 
     const jobIndex = jobs.findIndex(job => job.id === id);
     if (jobIndex === -1) {
