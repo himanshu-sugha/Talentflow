@@ -17,7 +17,8 @@ export const MSWProvider = ({ children }) => {
 
   useEffect(() => {
     const startWorker = async () => {
-      if (process.env.NODE_ENV === 'development') {
+      const enableMsw = String(process.env.REACT_APP_ENABLE_MSW).toLowerCase() === 'true';
+      if (process.env.NODE_ENV === 'development' || enableMsw) {
         const worker = setupWorker(...handlers);
         await worker.start({
           serviceWorker: { url: '/mockServiceWorker.js' },

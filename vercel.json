@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/mockServiceWorker.js",
+      "destination": "/mockServiceWorker.js"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -17,6 +25,7 @@
     }
   ]
 }
+
 
 
 

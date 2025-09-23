@@ -369,3 +369,4 @@ const CandidateProfile = () => {
 };
 
 export default CandidateProfile;
+
