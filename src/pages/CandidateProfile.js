@@ -16,15 +16,24 @@ const CandidateProfile = () => {
   const [candidate, setCandidate] = useState(null);
   const [job, setJob] = useState(null);
   const [timeline, setTimeline] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [quickNote, setQuickNote] = useState('');
   const [isAddingQuickNote, setIsAddingQuickNote] = useState(false);
 
   useEffect(() => {
-    if (!isReady || !isMSWReady) return;
-    fetchCandidate();
-    fetchTimeline();
+    let isMounted = true;
+    const load = async () => {
+      if (!isReady || !isMSWReady) return;
+      try {
+        setLoading(true);
+        await Promise.all([fetchCandidate(), fetchTimeline()]);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    load();
+    return () => { isMounted = false; };
   }, [isReady, isMSWReady, candidateId]);
 
   const fetchCandidate = async () => {
