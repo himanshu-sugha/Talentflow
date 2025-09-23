@@ -7,6 +7,7 @@ const JobModal = ({ job, onSave, onClose }) => {
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
   const isEditing = !!job;
+  const [submitting, setSubmitting] = useState(false);
 
   const {
     register,
@@ -24,6 +25,7 @@ const JobModal = ({ job, onSave, onClose }) => {
   });
 
   const watchedTitle = watch('title');
+  const watchedSlug = watch('slug');
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -37,6 +39,26 @@ const JobModal = ({ job, onSave, onClose }) => {
       setValue('slug', slug);
     }
   }, [watchedTitle, isEditing, setValue]);
+
+  // Async unique slug validation
+  useEffect(() => {
+    let active = true;
+    const validate = async () => {
+      if (!watchedSlug) return;
+      try {
+        const params = new URLSearchParams({ slug: watchedSlug });
+        if (isEditing && job?.id) params.set('excludeId', job.id);
+        const res = await fetch(`/api/jobs/check-slug?${params.toString()}`);
+        const data = await res.json();
+        if (!active) return;
+        if (data.exists) {
+          setValue('slug', watchedSlug, { shouldValidate: true, shouldDirty: true });
+        }
+      } catch {}
+    };
+    validate();
+    return () => { active = false; };
+  }, [watchedSlug, isEditing, job, setValue]);
 
   // Initialize tags
   useEffect(() => {
@@ -61,16 +83,24 @@ const JobModal = ({ job, onSave, onClose }) => {
     setValue('tags', newTags);
   };
 
-  const onSubmit = (data) => {
-    onSave(job?.id, {
-      ...data,
-      tags
-    });
+  const onSubmit = async (data) => {
+    if (submitting) return;
+    setSubmitting(true);
+    const payload = { ...data, tags };
+    try {
+      if (isEditing) {
+        await onSave(job.id, payload);
+      } else {
+        await onSave(payload);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content w-full max-w-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-2xl bg-white rounded-lg shadow-xl">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">
             {isEditing ? 'Edit Job' : 'Create New Job'}
@@ -110,6 +140,18 @@ const JobModal = ({ job, onSave, onClose }) => {
                 pattern: {
                   value: /^[a-z0-9-]+$/,
                   message: 'Slug can only contain lowercase letters, numbers, and hyphens'
+                },
+                validate: async (value) => {
+                  if (!value) return true;
+                  try {
+                    const params = new URLSearchParams({ slug: value });
+                    if (isEditing && job?.id) params.set('excludeId', job.id);
+                    const res = await fetch(`/api/jobs/check-slug?${params.toString()}`);
+                    const data = await res.json();
+                    return data.exists ? 'This slug is already taken' : true;
+                  } catch {
+                    return true;
+                  }
                 }
               })}
               className={`input ${errors.slug ? 'border-red-500' : ''}`}
@@ -191,7 +233,8 @@ const JobModal = ({ job, onSave, onClose }) => {
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
+              className={`btn btn-primary ${submitting ? 'opacity-60 cursor-not-allowed' : ''}`}
+              disabled={submitting}
             >
               {isEditing ? 'Update Job' : 'Create Job'}
             </button>

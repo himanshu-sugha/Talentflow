@@ -7,7 +7,12 @@ import { JOB_STATUS, CANDIDATE_STAGES, QUESTION_TYPES } from '../types';
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Helper function to simulate random errors
-const shouldError = () => Math.random() < 0.1; // 10% error rate
+// Disabled during development to avoid interrupting flows like job creation
+const shouldError = () => {
+  const isDev = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
+  if (isDev) return false;
+  return Math.random() < 0.1; // 10% error rate in non-development
+};
 
 // Helper function to get random latency
 const getRandomLatency = () => Math.floor(Math.random() * 1000) + 200; // 200-1200ms
@@ -21,8 +26,8 @@ let timeline = [];
 
 // Initialize with seed data
 const initializeSeedData = () => {
-  // Generate 25 jobs
-  jobs = Array.from({ length: 25 }, (_, i) => ({
+  // Generate a smaller set of seed jobs for easier testing
+  jobs = Array.from({ length: 8 }, (_, i) => ({
     id: uuidv4(),
     title: faker.person.jobTitle(),
     slug: faker.helpers.slugify(faker.person.jobTitle()).toLowerCase(),
@@ -178,6 +183,7 @@ export const handlers = [
     const url = new URL(req.url);
     const search = url.searchParams.get('search') || '';
     const status = url.searchParams.get('status') || '';
+    const tag = url.searchParams.get('tag') || '';
     const page = parseInt(url.searchParams.get('page') || '1');
     const pageSize = parseInt(url.searchParams.get('pageSize') || '20');
     const sort = url.searchParams.get('sort') || 'order';
@@ -194,6 +200,10 @@ export const handlers = [
 
     if (status) {
       filteredJobs = filteredJobs.filter(job => job.status === status);
+    }
+
+    if (tag) {
+      filteredJobs = filteredJobs.filter(job => job.tags.includes(tag));
     }
 
     // Apply sorting
@@ -221,6 +231,15 @@ export const handlers = [
     }));
   }),
 
+  // Slug uniqueness check
+  rest.get('/api/jobs/check-slug', async (req, res, ctx) => {
+    const url = new URL(req.url);
+    const slug = url.searchParams.get('slug') || '';
+    const excludeId = url.searchParams.get('excludeId') || '';
+    const exists = jobs.some(j => j.slug === slug && j.id !== excludeId);
+    return res(ctx.json({ exists }));
+  }),
+
   rest.post('/api/jobs', async (req, res, ctx) => {
     await delay(getRandomLatency());
     
@@ -229,15 +248,26 @@ export const handlers = [
     }
 
     const jobData = await req.json();
+    // Idempotency: if a job with the same slug exists, return it
+    if (jobData.slug) {
+      const existing = jobs.find(j => j.slug === jobData.slug);
+      if (existing) {
+        return res(ctx.status(200), ctx.json(existing));
+      }
+    }
+
+    // Place new job at the top by setting order = 0 and shifting others
+    jobs = jobs.map(j => ({ ...j, order: (j.order ?? 0) + 1 }));
+
     const newJob = {
       id: uuidv4(),
       ...jobData,
-      order: jobs.length,
+      order: 0,
       createdAt: new Date(),
       updatedAt: new Date()
     };
 
-    jobs.push(newJob);
+    jobs.unshift(newJob);
     return res(ctx.status(201), ctx.json(newJob));
   }),
 

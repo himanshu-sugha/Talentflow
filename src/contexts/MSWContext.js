@@ -20,6 +20,7 @@ export const MSWProvider = ({ children }) => {
       if (process.env.NODE_ENV === 'development') {
         const worker = setupWorker(...handlers);
         await worker.start({
+          serviceWorker: { url: '/mockServiceWorker.js' },
           onUnhandledRequest: 'bypass',
         });
         setIsReady(true);

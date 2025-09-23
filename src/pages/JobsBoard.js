@@ -4,31 +4,37 @@ import { Plus, Search, Archive, ArchiveRestore, MoreVertical } from 'lucide-reac
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import toast from 'react-hot-toast';
 import { useDatabase } from '../contexts/DatabaseContext';
+import { useMSW } from '../contexts/MSWContext';
 import { JOB_STATUS, JOB_STATUS_LABELS } from '../types';
 import JobModal from '../components/JobModal';
 import Pagination from '../components/Pagination';
 
 const JobsBoard = () => {
   const { db, isReady } = useDatabase();
+  const { isReady: isMSWReady } = useMSW();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [serverSynced, setServerSynced] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [showModal, setShowModal] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [sortBy, setSortBy] = useState('order');
+  const [creating, setCreating] = useState(false);
 
-  const pageSize = 20;
+  const pageSize = 10;
 
   const fetchJobs = async () => {
-    if (!isReady) return;
+    if (!isReady || !isMSWReady) return;
 
     try {
       setLoading(true);
+      setServerSynced(false);
       const response = await fetch(
-        `/api/jobs?search=${encodeURIComponent(search)}&status=${statusFilter}&page=${currentPage}&pageSize=${pageSize}&sort=${sortBy}`
+        `/api/jobs?search=${encodeURIComponent(search)}&status=${statusFilter}&tag=${encodeURIComponent(tagFilter)}&page=${currentPage}&pageSize=${pageSize}&sort=${sortBy}`
       );
       
       if (!response.ok) {
@@ -38,6 +44,7 @@ const JobsBoard = () => {
       const data = await response.json();
       setJobs(data.data);
       setTotalPages(data.pagination.totalPages);
+      setServerSynced(true);
 
       // Update local database
       await db.jobs.clear();
@@ -56,9 +63,11 @@ const JobsBoard = () => {
 
   useEffect(() => {
     fetchJobs();
-  }, [isReady, search, statusFilter, currentPage, sortBy]);
+  }, [isReady, isMSWReady, search, statusFilter, tagFilter, currentPage, sortBy]);
 
   const handleCreateJob = async (jobData) => {
+    if (creating) return;
+    setCreating(true);
     try {
       const response = await fetch('/api/jobs', {
         method: 'POST',
@@ -74,15 +83,15 @@ const JobsBoard = () => {
 
       const newJob = await response.json();
       
-      // Update local database
-      await db.jobs.add(newJob);
-      
       toast.success('Job created successfully');
       setShowModal(false);
-      fetchJobs();
+      // Refresh list (server returns newest at top via order=0)
+      await fetchJobs();
     } catch (error) {
       console.error('Error creating job:', error);
       toast.error('Failed to create job');
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -116,6 +125,10 @@ const JobsBoard = () => {
   };
 
   const handleArchiveJob = async (jobId, archive = true) => {
+    if (!serverSynced) {
+      toast.error('Syncing data, please try again.');
+      return;
+    }
     try {
       const response = await fetch(`/api/jobs/${jobId}`, {
         method: 'PATCH',
@@ -126,7 +139,13 @@ const JobsBoard = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update job status');
+        if (response.status === 404) {
+          await fetchJobs();
+          toast.error('Data refreshed. Please try again.');
+          return;
+        }
+        const errorText = await response.text().catch(() => '');
+        throw new Error(`Failed to update job status${errorText ? `: ${errorText}` : ''}`);
       }
 
       const updatedJob = await response.json();
@@ -146,6 +165,10 @@ const JobsBoard = () => {
     if (!result.destination) return;
 
     const { source, destination } = result;
+    // No-op if position didn't change
+    if (source.droppableId === destination.droppableId && source.index === destination.index) {
+      return;
+    }
     const jobId = result.draggableId;
     const fromOrder = source.index;
     const toOrder = destination.index;
@@ -243,6 +266,15 @@ const JobsBoard = () => {
             </select>
           </div>
           <div className="lg:w-48">
+            <input
+              type="text"
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+              placeholder="Filter by tag"
+              className="block w-full px-3 py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            />
+          </div>
+          <div className="lg:w-48">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -328,7 +360,8 @@ const JobsBoard = () => {
                               job.status === JOB_STATUS.ARCHIVED
                                 ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 focus:ring-blue-500'
                                 : 'border border-orange-300 text-orange-700 bg-orange-50 hover:bg-orange-100 focus:ring-orange-500'
-                            }`}
+                            } ${(!serverSynced || loading) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={!serverSynced || loading}
                             title={job.status === JOB_STATUS.ARCHIVED ? 'Unarchive' : 'Archive'}
                           >
                             {job.status === JOB_STATUS.ARCHIVED ? (
@@ -340,7 +373,8 @@ const JobsBoard = () => {
                           
                           <button
                             onClick={() => handleEditJob(job)}
-                            className="inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+                            className={`inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 ${(!serverSynced || loading) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={!serverSynced || loading}
                             title="Edit"
                           >
                             <MoreVertical className="w-4 h-4" />
