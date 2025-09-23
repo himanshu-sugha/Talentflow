@@ -15,6 +15,7 @@ const CandidatesList = () => {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [stageFilter, setStageFilter] = useState(searchParams.get('stage') || '');
   const [jobFilter, setJobFilter] = useState(searchParams.get('jobId') || '');
   const [jobs, setJobs] = useState([]);
@@ -30,7 +31,7 @@ const CandidatesList = () => {
     try {
       setLoading(true);
       const params = new URLSearchParams({
-        search,
+        search: debouncedSearch,
         stage: stageFilter,
         page: currentPage,
         pageSize
@@ -90,24 +91,30 @@ const CandidatesList = () => {
     if (!isReady || !isMSWReady) return;
     fetchCandidates();
     fetchJobs();
-  }, [isReady, isMSWReady, search, stageFilter, jobFilter, currentPage]);
+  }, [isReady, isMSWReady, debouncedSearch, stageFilter, jobFilter, currentPage]);
+
+  // Debounce search input for smoother filtering
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
   // Update URL when filters change
   useEffect(() => {
     const params = new URLSearchParams();
-    if (search) params.set('search', search);
+    if (debouncedSearch) params.set('search', debouncedSearch);
     if (stageFilter) params.set('stage', stageFilter);
     if (jobFilter) params.set('jobId', jobFilter);
     setSearchParams(params);
-  }, [search, stageFilter, jobFilter, setSearchParams]);
+  }, [debouncedSearch, stageFilter, jobFilter, setSearchParams]);
 
   const filteredCandidates = useMemo(() => {
     let filtered = candidates;
 
-    if (search) {
+    if (debouncedSearch) {
       filtered = filtered.filter(candidate =>
-        candidate.name.toLowerCase().includes(search.toLowerCase()) ||
-        candidate.email.toLowerCase().includes(search.toLowerCase())
+        (candidate.name || '').toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        (candidate.email || '').toLowerCase().includes(debouncedSearch.toLowerCase())
       );
     }
 

@@ -99,7 +99,9 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
                 snapshot.isDraggingOver ? 'bg-blue-50/60' : ''
               }`}
             >
-              {candidates.map((candidate, index) => (
+              {([...candidates]
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+              ).map((candidate, index) => (
                 <CandidateCard
                   key={candidate.id}
                   candidate={candidate}
