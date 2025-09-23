@@ -2,7 +2,7 @@ import React from 'react';
 import { GripVertical, Trash2, Plus, X } from 'lucide-react';
 import { QUESTION_TYPES, QUESTION_TYPE_LABELS } from '../types';
 
-const QuestionBuilder = ({ question, onUpdate, onDelete, dragHandleProps }) => {
+const QuestionBuilder = ({ question, onUpdate, onDelete, dragHandleProps, allQuestions = [] }) => {
   const handleTypeChange = (newType) => {
     const updates = { type: newType };
     
@@ -234,6 +234,38 @@ const QuestionBuilder = ({ question, onUpdate, onDelete, dragHandleProps }) => {
             <label htmlFor={`required-${question.id}`} className="ml-2 text-sm text-gray-700">
               Required question
             </label>
+          </div>
+
+          {/* Conditional visibility */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Show only if question</label>
+              <select
+                value={question.dependsOnQuestionId || ''}
+                onChange={(e) => onUpdate({ dependsOnQuestionId: e.target.value || null })}
+                className="select w-full"
+              >
+                <option value="">Always visible</option>
+                {allQuestions
+                  .filter((q) => q.id !== question.id)
+                  .map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.question?.slice(0, 60) || '(Untitled question)'}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">equals value</label>
+              <input
+                type="text"
+                value={question.showWhenEquals ?? ''}
+                onChange={(e) => onUpdate({ showWhenEquals: e.target.value })}
+                className="input w-full"
+                placeholder="e.g., Yes, JavaScript, 5"
+              />
+              <p className="text-xs text-gray-500 mt-1">For multi-select, matches any selected option.</p>
+            </div>
           </div>
         </div>
 

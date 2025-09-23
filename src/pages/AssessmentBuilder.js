@@ -100,7 +100,12 @@ const AssessmentBuilder = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to save assessment');
+        // Fallback: persist locally so users don't lose work when mocks fail
+        const localSaved = { ...assessment, updatedAt: new Date() };
+        await db.assessments.put(localSaved);
+        setAssessment(localSaved);
+        toast.success('Assessment saved locally');
+        return;
       }
 
       const savedAssessment = await response.json();
@@ -403,6 +408,7 @@ const AssessmentBuilder = () => {
                                   onUpdate={(updates) => updateQuestion(section.id, question.id, updates)}
                                   onDelete={() => deleteQuestion(section.id, question.id)}
                                   dragHandleProps={provided.dragHandleProps}
+                                  allQuestions={assessment.sections.flatMap((s) => s.questions)}
                                 />
                               </div>
                             )}

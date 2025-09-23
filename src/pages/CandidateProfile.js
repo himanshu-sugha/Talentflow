@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, User, Mail, Calendar, MapPin, Phone, Edit, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useDatabase } from '../contexts/DatabaseContext';
+import { useMSW } from '../contexts/MSWContext';
 import { CANDIDATE_STAGES, CANDIDATE_STAGE_LABELS, CANDIDATE_STAGE_COLORS } from '../types';
 import Timeline from '../components/Timeline';
 import NoteModal from '../components/NoteModal';
 
 const CandidateProfile = () => {
   const { candidateId } = useParams();
+  const navigate = useNavigate();
   const { db, isReady } = useDatabase();
+  const { isReady: isMSWReady } = useMSW();
   const [candidate, setCandidate] = useState(null);
   const [job, setJob] = useState(null);
   const [timeline, setTimeline] = useState([]);
@@ -19,17 +22,21 @@ const CandidateProfile = () => {
   const [isAddingQuickNote, setIsAddingQuickNote] = useState(false);
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!isReady || !isMSWReady) return;
     fetchCandidate();
     fetchTimeline();
-  }, [isReady, candidateId]);
+  }, [isReady, isMSWReady, candidateId]);
 
   const fetchCandidate = async () => {
     try {
       setLoading(true);
       
       // Try to fetch from API first
-      const response = await fetch(`/api/candidates/${candidateId}`);
+      let response = await fetch(`/api/candidates/${candidateId}`);
+      if (!response.ok && isMSWReady) {
+        await new Promise(r => setTimeout(r, 300));
+        response = await fetch(`/api/candidates/${candidateId}`);
+      }
       if (response.ok) {
         const candidateData = await response.json();
         setCandidate(candidateData);
@@ -37,7 +44,11 @@ const CandidateProfile = () => {
         
         // Fetch job details
         if (candidateData.jobId) {
-          const jobResponse = await fetch(`/api/jobs/${candidateData.jobId}`);
+          let jobResponse = await fetch(`/api/jobs/${candidateData.jobId}`);
+          if (!jobResponse.ok && isMSWReady) {
+            await new Promise(r => setTimeout(r, 300));
+            jobResponse = await fetch(`/api/jobs/${candidateData.jobId}`);
+          }
           if (jobResponse.ok) {
             const jobData = await jobResponse.json();
             setJob(jobData);
@@ -73,7 +84,11 @@ const CandidateProfile = () => {
 
   const fetchTimeline = async () => {
     try {
-      const response = await fetch(`/api/candidates/${candidateId}/timeline`);
+      let response = await fetch(`/api/candidates/${candidateId}/timeline`);
+      if (!response.ok && isMSWReady) {
+        await new Promise(r => setTimeout(r, 300));
+        response = await fetch(`/api/candidates/${candidateId}/timeline`);
+      }
       if (response.ok) {
         const timelineData = await response.json();
         setTimeline(timelineData);
@@ -179,6 +194,61 @@ const CandidateProfile = () => {
       setQuickNote('');
     } finally {
       setIsAddingQuickNote(false);
+    }
+  };
+
+  const handleTakeAssessment = async () => {
+    const targetJobId = candidate.jobId || (job && job.id);
+    if (!targetJobId) {
+      toast.error('No job associated with this candidate');
+      return;
+    }
+    try {
+      // Ensure an assessment exists locally for this job
+      const existing = await db.assessments.get(targetJobId);
+      if (!existing) {
+        const newAssessment = {
+          jobId: targetJobId,
+          sections: [
+            {
+              id: Date.now().toString(),
+              title: 'Quick Assessment',
+              questions: [
+                {
+                  id: `q-${Date.now()}-1`,
+                  type: 'short_text',
+                  question: 'Tell us briefly about yourself',
+                  required: true,
+                  placeholder: 'Your introduction',
+                  maxLength: 200
+                },
+                {
+                  id: `q-${Date.now()}-2`,
+                  type: 'single_choice',
+                  question: 'Are you available to join within 30 days?',
+                  required: true,
+                  options: ['Yes', 'No']
+                },
+                {
+                  id: `q-${Date.now()}-3`,
+                  type: 'numeric',
+                  question: 'How many years of relevant experience do you have?',
+                  required: false,
+                  min: 0,
+                  max: 50
+                }
+              ]
+            }
+          ],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        await db.assessments.put(newAssessment);
+      }
+      navigate(`/assessments/${targetJobId}/form`);
+    } catch (err) {
+      console.error('Error ensuring assessment:', err);
+      toast.error('Could not prepare assessment');
     }
   };
 
@@ -335,14 +405,14 @@ const CandidateProfile = () => {
                   </button>
                 </div>
               </div>
-              {job && (
-                <Link
-                  to={`/assessments/${job.id}/form`}
+              {(candidate.jobId || (job && job.id)) && (
+                <button
+                  onClick={handleTakeAssessment}
                   className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
                 >
                   <User className="w-4 h-4 mr-2" />
                   Take Assessment
-                </Link>
+                </button>
               )}
             </div>
           </div>

@@ -37,12 +37,12 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
           ref={provided.innerRef}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
-          className={`card p-4 mb-3 transition-all ${
-            snapshot.isDragging ? 'dragging' : ''
+          className={`bg-white border border-gray-200 rounded-lg p-4 mb-3 shadow-sm hover:shadow transition-all duration-200 ${
+            snapshot.isDragging ? 'shadow-lg ring-2 ring-blue-200 scale-[1.01]' : ''
           }`}
         >
           <div className="flex items-start space-x-3">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
               <User className="w-4 h-4 text-blue-600" />
             </div>
             <div className="flex-1 min-w-0">
@@ -68,13 +68,19 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
 
   const StageColumn = ({ stage, candidates }) => (
     <div className="flex-1 min-w-0">
-      <div className="bg-gray-50 rounded-lg p-4 h-full">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-medium text-gray-900">
-            {CANDIDATE_STAGE_LABELS[stage]}
-          </h3>
+      <div className="rounded-xl border border-gray-200 bg-gray-50/80 h-full overflow-hidden">
+        <div className="sticky top-0 z-10 bg-white/90 backdrop-blur px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <span
+              className="inline-block w-2 h-2 rounded-full"
+              style={{ backgroundColor: CANDIDATE_STAGE_COLORS[stage] }}
+            />
+            <h3 className="font-semibold text-gray-900 tracking-tight">
+              {CANDIDATE_STAGE_LABELS[stage]}
+            </h3>
+          </div>
           <span
-            className="badge"
+            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
             style={{
               backgroundColor: CANDIDATE_STAGE_COLORS[stage] + '20',
               color: CANDIDATE_STAGE_COLORS[stage]
@@ -83,14 +89,14 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
             {candidates.length}
           </span>
         </div>
-        
+
         <Droppable droppableId={stage}>
           {(provided, snapshot) => (
             <div
               ref={provided.innerRef}
               {...provided.droppableProps}
-              className={`min-h-[200px] transition-colors ${
-                snapshot.isDraggedOver ? 'drag-over' : ''
+              className={`p-3 min-h-[240px] transition-colors duration-200 ${
+                snapshot.isDraggingOver ? 'bg-blue-50/60' : ''
               }`}
             >
               {candidates.map((candidate, index) => (
@@ -101,9 +107,9 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
                 />
               ))}
               {provided.placeholder}
-              
+
               {candidates.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
+                <div className="text-center py-10 text-gray-500">
                   <User className="w-8 h-8 mx-auto mb-2 opacity-50" />
                   <p className="text-sm">No candidates</p>
                 </div>
@@ -117,7 +123,7 @@ const KanbanBoard = ({ candidates, onStageChange }) => {
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-5">
         {Object.values(CANDIDATE_STAGES).map((stage) => (
           <StageColumn
             key={stage}

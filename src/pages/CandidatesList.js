@@ -4,11 +4,13 @@ import { Search, User, Mail, Calendar, Eye, Grid, List as ListIcon } from 'lucid
 import { FixedSizeList as List } from 'react-window';
 import toast from 'react-hot-toast';
 import { useDatabase } from '../contexts/DatabaseContext';
+import { useMSW } from '../contexts/MSWContext';
 import { CANDIDATE_STAGE_LABELS, CANDIDATE_STAGE_COLORS } from '../types';
 import KanbanBoard from '../components/KanbanBoard';
 
 const CandidatesList = () => {
   const { db, isReady } = useDatabase();
+  const { isReady: isMSWReady } = useMSW();
   const [searchParams, setSearchParams] = useSearchParams();
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,7 @@ const CandidatesList = () => {
   const pageSize = 50;
 
   const fetchCandidates = async () => {
-    if (!isReady) return;
+    if (!isReady || !isMSWReady) return;
 
     try {
       setLoading(true);
@@ -38,7 +40,12 @@ const CandidatesList = () => {
         params.append('jobId', jobFilter);
       }
 
-      const response = await fetch(`/api/candidates?${params}`);
+      let response = await fetch(`/api/candidates?${params}`);
+      // If the worker wasn't ready in time, retry once shortly after
+      if (!response.ok && isMSWReady) {
+        await new Promise(r => setTimeout(r, 300));
+        response = await fetch(`/api/candidates?${params}`);
+      }
       
       if (!response.ok) {
         throw new Error('Failed to fetch candidates');
@@ -53,11 +60,13 @@ const CandidatesList = () => {
       await db.candidates.bulkPut(data.data);
     } catch (error) {
       console.error('Error fetching candidates:', error);
-      toast.error('Failed to load candidates');
       
       // Fallback to local data
       const localCandidates = await db.candidates.toArray();
       setCandidates(localCandidates);
+      if (!localCandidates || localCandidates.length === 0) {
+        toast.error('Failed to load candidates');
+      }
     } finally {
       setLoading(false);
     }
@@ -78,10 +87,10 @@ const CandidatesList = () => {
   };
 
   useEffect(() => {
-    if (!isReady) return;
+    if (!isReady || !isMSWReady) return;
     fetchCandidates();
     fetchJobs();
-  }, [isReady, search, stageFilter, jobFilter, currentPage]);
+  }, [isReady, isMSWReady, search, stageFilter, jobFilter, currentPage]);
 
   // Update URL when filters change
   useEffect(() => {

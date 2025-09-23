@@ -33,9 +33,15 @@ const JobsBoard = () => {
     try {
       setLoading(true);
       setServerSynced(false);
-      const response = await fetch(
+      let response = await fetch(
         `/api/jobs?search=${encodeURIComponent(search)}&status=${statusFilter}&tag=${encodeURIComponent(tagFilter)}&page=${currentPage}&pageSize=${pageSize}&sort=${sortBy}`
       );
+      if (!response.ok && isMSWReady) {
+        await new Promise(r => setTimeout(r, 300));
+        response = await fetch(
+          `/api/jobs?search=${encodeURIComponent(search)}&status=${statusFilter}&tag=${encodeURIComponent(tagFilter)}&page=${currentPage}&pageSize=${pageSize}&sort=${sortBy}`
+        );
+      }
       
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
@@ -51,11 +57,13 @@ const JobsBoard = () => {
       await db.jobs.bulkPut(data.data);
     } catch (error) {
       console.error('Error fetching jobs:', error);
-      toast.error('Failed to load jobs');
       
       // Fallback to local data
       const localJobs = await db.jobs.toArray();
       setJobs(localJobs);
+      if (!localJobs || localJobs.length === 0) {
+        toast.error('Failed to load jobs');
+      }
     } finally {
       setLoading(false);
     }

@@ -52,8 +52,21 @@ const AssessmentForm = () => {
       if (localAssessment) {
         setAssessment(localAssessment);
       } else {
-        toast.error('Assessment not found');
-        navigate(`/jobs/${jobId}`);
+        // Create a minimal assessment so candidates can proceed
+        const newAssessment = {
+          jobId,
+          sections: [
+            {
+              id: Date.now().toString(),
+              title: 'General Information',
+              questions: []
+            }
+          ],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        await db.assessments.put(newAssessment);
+        setAssessment(newAssessment);
       }
     } catch (error) {
       console.error('Error fetching assessment:', error);
@@ -125,7 +138,19 @@ const AssessmentForm = () => {
     }
   };
 
+  const isQuestionVisible = (question) => {
+    if (!question.dependsOnQuestionId) return true;
+    const dependsValue = watch(question.dependsOnQuestionId);
+    if (Array.isArray(dependsValue)) {
+      return dependsValue.includes(question.showWhenEquals);
+    }
+    return String(dependsValue ?? '') === String(question.showWhenEquals ?? '');
+  };
+
   const renderQuestion = (question, questionIndex) => {
+    if (!isQuestionVisible(question)) {
+      return null;
+    }
     const questionNumber = questionIndex + 1;
     const fieldName = question.id;
 

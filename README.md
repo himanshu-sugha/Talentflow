@@ -163,8 +163,99 @@ REACT_APP_ENABLE_MSW=true
 ### MSW Configuration
 The application uses MSW for API mocking with:
 - **Artificial Latency**: 200-1200ms random delays
-- **Error Simulation**: 5-10% error rate on write operations
+- **Error Simulation**: configurable via `REACT_APP_MSW_ERROR_RATE` (set to `0` for demos)
 - **Realistic Data**: Faker.js generated seed data
+
+## ✅ Feature Coverage & Decisions
+
+### Candidates
+- Virtualized list with client-side search and stage filter
+- Kanban board with drag-and-drop stage transitions
+- Candidate profile with timeline and quick notes (2+ chars)
+- Resilient updates: on 404/worker race, falls back to local IndexedDB update with timeline entry
+
+### Jobs
+- List, search, filter, sort, pagination
+- Create, edit, archive/unarchive
+- Drag-and-drop reorder with optimistic UI and server rollback
+
+### Assessments
+- Builder per job: sections add/delete/reorder; question types: single, multi, short, long, numeric (min/max), file upload stub
+- Live preview pane
+- Conditional visibility: "Show only if question … equals …" (multi-select supported via includes)
+- Persist builder state and responses in IndexedDB
+- Form validation: required, max length, numeric min/max
+- From Candidate → Quick Actions → Take Assessment auto-creates a starter assessment if missing
+
+## 🧠 Why These Choices
+
+- MSW (Mock Service Worker): realistic API without a backend; keeps UI code close to production patterns while enabling latency/error simulation.
+- IndexedDB via Dexie: local-first persistence, survives reloads and network loss; allows write-through caching patterns.
+- React Contexts: clean separation for database and MSW readiness; consumers wait until contexts are ready.
+- react-window: performant rendering for 1000+ candidates.
+- react-beautiful-dnd: accessible, reliable drag-and-drop for jobs and kanban.
+- react-hook-form: lightweight, performant form state and validation.
+- Tailwind CSS: fast, consistent UI implementation.
+
+## 🌐 Running With Mocks in Production
+
+Environment variables (set in Vercel → Project Settings → Environment Variables):
+- `REACT_APP_ENABLE_MSW=true` → enables MSW even in production
+- `REACT_APP_MSW_ERROR_RATE=0` → disables random POST/PATCH failures for stable demos
+
+Service worker routing:
+- `vercel.json` excludes `mockServiceWorker.js` from SPA rewrites so registration works in production.
+
+Verify on a deployed build:
+- DevTools → Application → Service Workers → `mockServiceWorker.js` active
+- Network tab shows `/api/*` requests as “(from ServiceWorker)”
+
+## 🔒 Resilience & Error Handling
+
+- Worker readiness gating + one-time retry for first API calls in `JobsBoard`, `CandidatesList`, `CandidateProfile` to avoid race before SW attaches.
+- Local fallbacks:
+  - Jobs/candidates: falls back to IndexedDB data if network fails
+  - Candidate stage change: on 404 (seed mismatch), updates locally and appends a timeline entry
+  - Assessment save: if PUT fails, persists locally and continues
+  - Assessment form: auto-creates a minimal local assessment if missing, so page never blocks
+
+## 🧭 Navigation Deep Links
+
+- `/jobs` — Jobs board
+- `/jobs/:jobId` — Job detail
+- `/candidates` — Candidates list (list/kanban toggle)
+- `/candidates/:id` — Candidate profile with timeline & quick actions
+- `/assessments/:jobId` — Assessment builder
+- `/assessments/:jobId/form` — Candidate-facing assessment form
+
+## 🧪 How to Verify Functionality Quickly
+
+1) Jobs
+- Create job → appears at top; archive/unarchive; drag to reorder → reload, order persists
+
+2) Candidates
+- Search/filter in list; switch to Kanban and drag between stages → toast success
+- Open a candidate → profile and timeline load; add a short note (>=2 chars) → appears immediately
+
+3) Assessments
+- From candidate → Quick Actions → Take Assessment → form opens (auto-seeded if missing)
+- Builder: add sections/questions, set conditional visibility, preview
+- Form: required/numeric/max length validations; conditional questions show/hide as answers change
+- Submit → response stored in IndexedDB
+
+## 🐛 Known Issues & Tips
+
+- If first navigation to a candidate “spins” but a refresh fixes it, it’s typically a service worker timing issue. We gate on readiness and retry once; a hard reload ensures the worker is active.
+- Keep `REACT_APP_MSW_ERROR_RATE=0` for demos; raise it in Preview if you want to test error UX.
+
+## 📦 Tech Stack Summary
+
+- React 18, React Router v6
+- Context API (Database, MSW)
+- Dexie (IndexedDB), MSW
+- react-window, react-beautiful-dnd, react-hook-form
+- Tailwind CSS, lucide-react
+
 
 ## 📊 Data Models
 
