@@ -225,22 +225,8 @@ The application uses MSW for API mocking with:
 }
 ```
 
-## 🚀 Deployment
 
-### Build for Production
-```bash
-npm run build
-```
 
-### Deploy to Vercel
-1. Install Vercel CLI: `npm i -g vercel`
-2. Run: `vercel`
-3. Follow the prompts
-
-### Deploy to Netlify
-1. Build the project: `npm run build`
-2. Upload the `build` folder to Netlify
-3. Configure redirects for client-side routing
 
 ## 🧪 Testing
 
@@ -260,43 +246,18 @@ npm run build
 - [ ] Take assessment and submit responses
 - [ ] Test offline/online sync
 
-## 🐛 Known Issues
-
-1. **React Beautiful DnD**: Deprecated library, consider migrating to @dnd-kit
-2. **File Upload**: Currently stubbed, needs actual file handling
-3. **Authentication**: No user authentication system
-4. **Real-time Updates**: No WebSocket implementation
 
 ## 🔮 Future Enhancements
 
 - [ ] User authentication and authorization
-- [ ] Real-time collaboration
-- [ ] Advanced analytics and reporting
-- [ ] Email notifications
 - [ ] Calendar integration
-- [ ] Video interview scheduling
-- [ ] AI-powered candidate matching
-- [ ] Mobile app (React Native)
 
-## 📝 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/new-feature`
-3. Commit changes: `git commit -am 'Add new feature'`
-4. Push to branch: `git push origin feature/new-feature`
-5. Submit a pull request
-
-## 📞 Support
-
-For support and questions, please open an issue in the GitHub repository.
 
 ---
 
-**Built with ❤️ for modern HR teams**
+
 
 
 
