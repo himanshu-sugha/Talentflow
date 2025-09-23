@@ -15,6 +15,8 @@ const CandidateProfile = () => {
   const [timeline, setTimeline] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNoteModal, setShowNoteModal] = useState(false);
+  const [quickNote, setQuickNote] = useState('');
+  const [isAddingQuickNote, setIsAddingQuickNote] = useState(false);
 
   useEffect(() => {
     if (!isReady) return;
@@ -98,6 +100,25 @@ const CandidateProfile = () => {
       });
 
       if (!response.ok) {
+        if (response.status === 404) {
+          // Server mock doesn't know this candidate (different seed). Update locally instead.
+          const updatedCandidate = { ...candidate, stage: newStage, updatedAt: new Date() };
+          await db.candidates.put(updatedCandidate);
+          setCandidate(updatedCandidate);
+          toast.success('Candidate stage updated (local)');
+          // Add local timeline entry
+          const timelineEntry = {
+            id: Date.now().toString(),
+            candidateId,
+            stage: newStage,
+            note: `Stage changed to ${CANDIDATE_STAGE_LABELS[newStage]}`,
+            createdAt: new Date(),
+            userId: 'hr-user-1'
+          };
+          await db.timeline.add(timelineEntry);
+          setTimeline(prev => [timelineEntry, ...prev]);
+          return;
+        }
         throw new Error('Failed to update candidate stage');
       }
 
@@ -147,6 +168,20 @@ const CandidateProfile = () => {
     }
   };
 
+  const handleQuickAddNote = async () => {
+    if (!quickNote || quickNote.trim().length < 2) {
+      toast.error('Note must be at least 2 characters');
+      return;
+    }
+    try {
+      setIsAddingQuickNote(true);
+      await handleAddNote(quickNote.trim());
+      setQuickNote('');
+    } finally {
+      setIsAddingQuickNote(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -189,16 +224,6 @@ const CandidateProfile = () => {
               Applied {new Date(candidate.createdAt).toLocaleDateString()}
             </p>
           </div>
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setShowNoteModal(true)}
-            className="inline-flex items-center px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
-          >
-            <MessageSquare className="w-4 h-4 mr-2" />
-            Add Note
-          </button>
         </div>
       </div>
 
@@ -290,14 +315,26 @@ const CandidateProfile = () => {
           <div className="bg-white shadow-md rounded-lg border border-gray-200 p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
             <div className="space-y-3">
-              <button
-                onClick={() => setShowNoteModal(true)}
-                className="w-full inline-flex items-center justify-start px-3 py-2 border border-gray-300 text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
-              >
-                <MessageSquare className="w-4 h-4 mr-2" />
-                Add Note
-              </button>
-              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Add a note</label>
+                <textarea
+                  value={quickNote}
+                  onChange={(e) => setQuickNote(e.target.value)}
+                  rows={3}
+                  placeholder="Type a note about this candidate (min 2 characters)"
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                />
+                <div className="flex justify-end mt-2">
+                  <button
+                    onClick={handleQuickAddNote}
+                    disabled={isAddingQuickNote || (quickNote.trim().length < 2)}
+                    className={`inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 ${isAddingQuickNote || (quickNote.trim().length < 2) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <MessageSquare className="w-4 h-4 mr-2" />
+                    {isAddingQuickNote ? 'Adding...' : 'Add Note'}
+                  </button>
+                </div>
+              </div>
               {job && (
                 <Link
                   to={`/assessments/${job.id}/form`}

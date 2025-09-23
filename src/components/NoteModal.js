@@ -50,8 +50,8 @@ const NoteModal = ({ onSave, onClose }) => {
               {...register('note', { 
                 required: 'Note is required',
                 minLength: {
-                  value: 10,
-                  message: 'Note must be at least 10 characters long'
+                  value: 2,
+                  message: 'Note must be at least 2 characters long'
                 }
               })}
               rows={4}

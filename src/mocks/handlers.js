@@ -389,6 +389,17 @@ export const handlers = [
     return res(ctx.status(201), ctx.json(newCandidate));
   }),
 
+  // Get single candidate
+  rest.get('/api/candidates/:id', async (req, res, ctx) => {
+    await delay(getRandomLatency());
+    const { id } = req.params;
+    const candidate = candidates.find(c => c.id === id);
+    if (!candidate) {
+      return res(ctx.status(404), ctx.json({ error: 'Candidate not found' }));
+    }
+    return res(ctx.json(candidate));
+  }),
+
   rest.patch('/api/candidates/:id', async (req, res, ctx) => {
     await delay(getRandomLatency());
     
@@ -426,6 +437,17 @@ export const handlers = [
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return res(ctx.json(candidateTimeline));
+  }),
+
+  // Get single job
+  rest.get('/api/jobs/:id', async (req, res, ctx) => {
+    await delay(getRandomLatency());
+    const { id } = req.params;
+    const job = jobs.find(j => j.id === id);
+    if (!job) {
+      return res(ctx.status(404), ctx.json({ error: 'Job not found' }));
+    }
+    return res(ctx.json(job));
   }),
 
   // Assessments endpoints
