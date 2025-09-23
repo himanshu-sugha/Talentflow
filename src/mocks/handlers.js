@@ -6,13 +6,22 @@ import { JOB_STATUS, CANDIDATE_STAGES, QUESTION_TYPES } from '../types';
 // Helper function to add artificial latency
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-// Helper function to simulate random errors
-// Disabled during development to avoid interrupting flows like job creation
-const shouldError = () => {
+// Helper to decide error rate for mocks
+const getErrorRate = () => {
   const isDev = typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development';
-  if (isDev) return false;
-  return Math.random() < 0.1; // 10% error rate in non-development
+  const mswEnabled = typeof process !== 'undefined' && process.env && String(process.env.REACT_APP_ENABLE_MSW).toLowerCase() === 'true';
+  const envRateRaw = typeof process !== 'undefined' && process.env && process.env.REACT_APP_MSW_ERROR_RATE;
+  const envRate = envRateRaw != null ? parseFloat(envRateRaw) : undefined;
+  if (!Number.isFinite(envRate)) {
+    // If MSW is enabled (dev or explicitly enabled in prod), default to 0 for stability
+    // Otherwise default to 0.1 to simulate occasional failures
+    return (isDev || mswEnabled) ? 0 : 0.1;
+  }
+  return Math.min(Math.max(envRate, 0), 1);
 };
+
+// Helper function to simulate random errors
+const shouldError = () => Math.random() < getErrorRate();
 
 // Helper function to get random latency
 const getRandomLatency = () => Math.floor(Math.random() * 1000) + 200; // 200-1200ms
